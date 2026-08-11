@@ -66,6 +66,21 @@ npm run build
 
 Generated output is written to `dist/`.
 
+## Benchmark methodology
+
+Run the walk-forward comparison against this repository's own history:
+
+```bash
+npm run benchmark
+```
+
+For every non-root commit that changes at least two files, the first changed path is the target and the remaining paths are ground truth. Both methods receive files from the first-parent snapshot and the same estimated-token budget:
+
+- **Co-change** ranks files from a graph built only from transitive ancestor commits.
+- **Recency** ranks files by the latest ancestor commit that touched them, then by path.
+
+The report includes micro recall, budget utilization, and ground-truth hits per 1,000 estimated tokens. Sibling-branch and descendant commits are excluded from training, preventing future-data leakage.
+
 ## Project status
 
 This is an early MVP. Token counts are deterministic UTF-8 byte estimates rather than model-specific tokenizer results, and renamed paths are currently treated as distinct nodes.

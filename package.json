@@ -33,7 +33,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "benchmark": "tsc -p tsconfig.benchmark.json && node .benchmark-dist/benchmarks/run.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

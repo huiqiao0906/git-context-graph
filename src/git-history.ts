@@ -33,6 +33,23 @@ function runGit(args: readonly string[], cwd: string): Promise<string> {
   });
 }
 
+function runGitBuffer(args: readonly string[], cwd: string): Promise<Buffer> {
+  return new Promise((resolveOutput, reject) => {
+    execFile(
+      'git',
+      [...args],
+      { cwd, encoding: null, maxBuffer: MAX_GIT_OUTPUT_BYTES },
+      (error, stdout, stderr) => {
+        if (error !== null) {
+          reject(new GitCommandError(error.message, stderr.toString('utf8').trim()));
+          return;
+        }
+        resolveOutput(stdout);
+      },
+    );
+  });
+}
+
 function normalizeGitPath(path: string): string {
   return path.trim().replaceAll('\\', '/').replace(/^\.\//, '');
 }
@@ -90,12 +107,13 @@ export async function readGitHistory(options: GitHistoryOptions = {}): Promise<G
       '--topo-order',
       `--format=${RECORD_SEPARATOR}%H${FIELD_SEPARATOR}%ct${FIELD_SEPARATOR}%P`,
       '--name-only',
+      '--diff-merges=first-parent',
       '--no-renames',
     ],
     cwd,
   );
 
-  return parseGitLog(output).filter((commit) => commit.files.length > 0);
+  return parseGitLog(output);
 }
 
 export async function getRepositoryRoot(cwd = process.cwd()): Promise<string> {
@@ -108,6 +126,28 @@ export async function listTrackedFiles(cwd = process.cwd()): Promise<string[]> {
     .split('\0')
     .map(normalizeGitPath)
     .filter((path) => path.length > 0);
+}
+
+export async function listFilesAtRevision(
+  revision: string,
+  cwd = process.cwd(),
+): Promise<string[]> {
+  const output = await runGit(
+    ['-c', 'core.quotePath=false', 'ls-tree', '-r', '-z', '--name-only', revision],
+    resolve(cwd),
+  );
+  return output
+    .split('\0')
+    .map(normalizeGitPath)
+    .filter((path) => path.length > 0);
+}
+
+export async function readFileAtRevision(
+  revision: string,
+  path: string,
+  cwd = process.cwd(),
+): Promise<Uint8Array> {
+  return runGitBuffer(['show', `${revision}:${normalizeGitPath(path)}`], resolve(cwd));
 }
 
 export async function listWorkingTreeCandidates(cwd = process.cwd()): Promise<ContextCandidate[]> {
