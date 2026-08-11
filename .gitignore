@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.benchmark-dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
